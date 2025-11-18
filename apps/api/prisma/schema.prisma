@@ -1,0 +1,304 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// USER & ORGANIZATION MANAGEMENT
+// ============================================
+
+model Organization {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  planType  String   @default("free") // free, starter, professional, enterprise
+  settings  Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  users        User[]
+  dataSources  DataSource[]
+  dashboards   Dashboard[]
+  queries      Query[]
+
+  @@map("organizations")
+}
+
+model User {
+  id             String   @id @default(uuid())
+  email          String   @unique
+  passwordHash   String
+  firstName      String?
+  lastName       String?
+  role           String   @default("viewer") // admin, editor, viewer
+  avatar         String?
+  isActive       Boolean  @default(true)
+  lastLoginAt    DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  dashboards     Dashboard[]
+  queries        Query[]
+  comments       Comment[]
+
+  @@index([organizationId])
+  @@index([email])
+  @@map("users")
+}
+
+// ============================================
+// DATA SOURCES
+// ============================================
+
+model DataSource {
+  id               String   @id @default(uuid())
+  name             String
+  type             String   // postgresql, mysql, sqlserver, mongodb, redis, bigquery, snowflake, redshift, csv, api
+  connectionConfig Json     // Encrypted connection details
+  status           String   @default("active") // active, inactive, error
+  lastTestedAt     DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  // Relations
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  queries        Query[]
+
+  @@index([organizationId])
+  @@index([type])
+  @@map("data_sources")
+}
+
+// ============================================
+// QUERIES
+// ============================================
+
+model Query {
+  id             String   @id @default(uuid())
+  name           String
+  description    String?
+  sqlQuery       String   @db.Text
+  parameters     Json?    // Query parameters
+  cacheDuration  Int      @default(300) // seconds
+  isPublic       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  dataSourceId   String
+  dataSource     DataSource @relation(fields: [dataSourceId], references: [id], onDelete: Cascade)
+
+  createdById    String
+  createdBy      User @relation(fields: [createdById], references: [id])
+
+  widgets        Widget[]
+  queryCache     QueryCache[]
+
+  @@index([organizationId])
+  @@index([dataSourceId])
+  @@index([createdById])
+  @@map("queries")
+}
+
+model QueryCache {
+  id          String   @id @default(uuid())
+  resultData  Json
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  // Relations
+  queryId     String
+  query       Query @relation(fields: [queryId], references: [id], onDelete: Cascade)
+
+  @@index([queryId])
+  @@index([expiresAt])
+  @@map("query_cache")
+}
+
+// ============================================
+// DASHBOARDS & WIDGETS
+// ============================================
+
+model Dashboard {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  layout      Json?    // Grid layout configuration
+  theme       Json?    // Color scheme and styling
+  isPublic    Boolean  @default(false)
+  shareToken  String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  createdById    String
+  createdBy      User @relation(fields: [createdById], references: [id])
+
+  widgets        Widget[]
+  reports        ScheduledReport[]
+  comments       Comment[]
+  shares         DashboardShare[]
+
+  @@index([organizationId])
+  @@index([createdById])
+  @@index([shareToken])
+  @@map("dashboards")
+}
+
+model Widget {
+  id           String   @id @default(uuid())
+  widgetType   String   // line, bar, pie, scatter, heatmap, table, metric, etc.
+  config       Json     // Chart configuration (colors, labels, etc.)
+  position     Json     // Position in grid (x, y, width, height)
+  refreshRate  Int?     // Auto-refresh interval in seconds
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  dashboardId  String
+  dashboard    Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+
+  queryId      String?
+  query        Query? @relation(fields: [queryId], references: [id], onDelete: SetNull)
+
+  @@index([dashboardId])
+  @@index([queryId])
+  @@map("widgets")
+}
+
+// ============================================
+// COLLABORATION
+// ============================================
+
+model Comment {
+  id          String   @id @default(uuid())
+  content     String   @db.Text
+  mentions    Json?    // Array of user IDs mentioned
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  dashboardId String
+  dashboard   Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+
+  userId      String
+  user        User @relation(fields: [userId], references: [id])
+
+  @@index([dashboardId])
+  @@index([userId])
+  @@map("comments")
+}
+
+model DashboardShare {
+  id           String   @id @default(uuid())
+  permissions  String   @default("viewer") // viewer, editor
+  expiresAt    DateTime?
+  createdAt    DateTime @default(now())
+
+  // Relations
+  dashboardId  String
+  dashboard    Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+
+  email        String   // Shared with this email
+
+  @@index([dashboardId])
+  @@index([email])
+  @@map("dashboard_shares")
+}
+
+// ============================================
+// SCHEDULED REPORTS & ALERTS
+// ============================================
+
+model ScheduledReport {
+  id              String   @id @default(uuid())
+  name            String
+  scheduleCron    String   // Cron expression
+  deliveryMethod  String   // email, slack, webhook
+  recipients      Json     // Array of emails or webhook URLs
+  format          String   @default("pdf") // pdf, png, csv
+  isActive        Boolean  @default(true)
+  lastRunAt       DateTime?
+  nextRunAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  dashboardId     String
+  dashboard       Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+
+  executions      ReportExecution[]
+
+  @@index([dashboardId])
+  @@index([nextRunAt])
+  @@map("scheduled_reports")
+}
+
+model ReportExecution {
+  id              String   @id @default(uuid())
+  status          String   // pending, success, failed
+  error           String?
+  executionTime   Int?     // milliseconds
+  createdAt       DateTime @default(now())
+
+  // Relations
+  reportId        String
+  report          ScheduledReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId])
+  @@index([createdAt])
+  @@map("report_executions")
+}
+
+model Alert {
+  id           String   @id @default(uuid())
+  name         String
+  condition    Json     // Alert condition configuration
+  threshold    Float?
+  recipients   Json     // Array of emails
+  isActive     Boolean  @default(true)
+  lastFiredAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("alerts")
+}
+
+// ============================================
+// ACTIVITY TRACKING
+// ============================================
+
+model Activity {
+  id          String   @id @default(uuid())
+  action      String   // created, updated, deleted, shared, etc.
+  entityType  String   // dashboard, query, data_source, etc.
+  entityId    String
+  metadata    Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("activities")
+}

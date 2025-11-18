@@ -1,0 +1,34 @@
+{
+  "name": "analytics-dashboard-viz",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Analytics Dashboard & Data Visualization Platform",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/novaDev315/analytics-dashboard-viz"
+  },
+  "scripts": {
+    "dev": "pnpm run --parallel dev",
+    "dev:web": "pnpm --filter @analytics/web dev",
+    "dev:api": "pnpm --filter @analytics/api dev",
+    "build": "pnpm run --recursive build",
+    "build:web": "pnpm --filter @analytics/web build",
+    "build:api": "pnpm --filter @analytics/api build",
+    "lint": "pnpm run --recursive lint",
+    "test": "pnpm run --recursive test",
+    "type-check": "pnpm run --recursive type-check",
+    "clean": "pnpm run --recursive clean && rm -rf node_modules",
+    "db:migrate": "pnpm --filter @analytics/api db:migrate",
+    "db:studio": "pnpm --filter @analytics/api db:studio",
+    "db:seed": "pnpm --filter @analytics/api db:seed"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "packageManager": "pnpm@8.15.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}
