@@ -9,6 +9,9 @@ import { BarChartWidget } from '@/components/charts/bar-chart';
 import { PieChartWidget } from '@/components/charts/pie-chart';
 import { TableWidget } from '@/components/charts/table-widget';
 import { MetricWidget } from '@/components/charts/metric-widget';
+import { ScatterChartWidget } from '@/components/charts/scatter-chart';
+import { HeatmapWidget } from '@/components/charts/heatmap-widget';
+import { AreaChartWidget } from '@/components/charts/area-chart';
 import { Loader2 } from 'lucide-react';
 
 export default function EmbedDashboardPage({
@@ -37,6 +40,12 @@ export default function EmbedDashboardPage({
         return <BarChartWidget {...commonProps} />;
       case 'pie':
         return <PieChartWidget {...commonProps} />;
+      case 'area':
+        return <AreaChartWidget {...commonProps} />;
+      case 'scatter':
+        return <ScatterChartWidget {...commonProps} />;
+      case 'heatmap':
+        return <HeatmapWidget {...commonProps} />;
       case 'table':
         return <TableWidget {...commonProps} />;
       case 'metric':

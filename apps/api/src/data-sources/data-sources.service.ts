@@ -1,9 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { CreateDataSourceDto } from './dto/create-data-source.dto';
 import { UpdateDataSourceDto } from './dto/update-data-source.dto';
 import { Pool } from 'pg';
 import * as mysql from 'mysql2/promise';
+import * as fs from 'fs';
+import * as path from 'path';
 
 @Injectable()
 export class DataSourcesService {
@@ -109,5 +111,40 @@ export class DataSourcesService {
       await connection.end();
       throw error;
     }
+  }
+
+  async createFromCSV(organizationId: string, file: Express.Multer.File, name: string) {
+    if (!file) {
+      throw new BadRequestException('No file uploaded');
+    }
+
+    if (!file.originalname.endsWith('.csv')) {
+      throw new BadRequestException('File must be a CSV');
+    }
+
+    // Save file to disk
+    const uploadDir = path.join(process.cwd(), 'uploads', 'csv');
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+
+    const filename = `${Date.now()}-${file.originalname}`;
+    const filepath = path.join(uploadDir, filename);
+    fs.writeFileSync(filepath, file.buffer);
+
+    // Create data source record
+    return this.prisma.dataSource.create({
+      data: {
+        name: name || file.originalname.replace('.csv', ''),
+        type: 'csv',
+        connectionConfig: {
+          filepath,
+          filename: file.originalname,
+          size: file.size,
+        },
+        status: 'active',
+        organizationId,
+      },
+    });
   }
 }

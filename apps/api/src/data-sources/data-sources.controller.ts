@@ -1,5 +1,6 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import { DataSourcesService } from './data-sources.service';
 import { CreateDataSourceDto } from './dto/create-data-source.dto';
 import { UpdateDataSourceDto } from './dto/update-data-source.dto';
@@ -46,5 +47,13 @@ export class DataSourcesController {
   @ApiOperation({ summary: 'Test data source connection' })
   test(@Param('id') id: string, @Request() req) {
     return this.dataSourcesService.testConnection(id, req.user.organizationId);
+  }
+
+  @Post('csv')
+  @ApiOperation({ summary: 'Upload CSV file as data source' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadCSV(@Request() req, @UploadedFile() file: Express.Multer.File, @Body('name') name: string) {
+    return this.dataSourcesService.createFromCSV(req.user.organizationId, file, name);
   }
 }

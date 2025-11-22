@@ -8,6 +8,8 @@ import { QueriesModule } from './queries/queries.module';
 import { DashboardsModule } from './dashboards/dashboards.module';
 import { WidgetsModule } from './widgets/widgets.module';
 import { ReportsModule } from './reports/reports.module';
+import { CommentsModule } from './comments/comments.module';
+import { WebSocketsModule } from './websockets/websockets.module';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -32,6 +34,8 @@ import { AppService } from './app.service';
     DashboardsModule,
     WidgetsModule,
     ReportsModule,
+    CommentsModule,
+    WebSocketsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
